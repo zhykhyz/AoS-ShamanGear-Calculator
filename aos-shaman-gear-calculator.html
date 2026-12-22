@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827"><title>AoS Shaman Gear Calculator</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d31;--panel2:#1b2740;--line:#2b3a58;--text:#eef3ff;--muted:#9aa9c5;--gold:#f4c66a;--cyan:#76d8e8;--green:#9be2b2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1d2c4b 0,#0b1020 55%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+.wrap{max-width:1120px;margin:auto;padding:34px 18px 60px}.hero{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;margin-bottom:24px}.eyebrow{color:var(--cyan);font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:11px}.hero h1{font-size:clamp(28px,5vw,46px);line-height:1.08;margin:8px 0;color:#fff}.hero p{margin:0;color:var(--muted);max-width:650px}.pill{border:1px solid #53617a;color:var(--gold);padding:8px 12px;border-radius:999px;font-size:12px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:1.55fr .85fr;gap:18px}.panel{background:linear-gradient(145deg,rgba(25,36,59,.97),rgba(17,25,43,.97));border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 16px 45px #0003}.panel h2{font-size:17px;margin:0 0 4px}.sub{color:var(--muted);font-size:13px;margin:0 0 16px}.gear-head,.gear-row{display:grid;grid-template-columns:minmax(145px,1.2fr) minmax(115px,1fr) minmax(115px,1fr);gap:10px;align-items:center}.gear-head{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;padding:0 10px 8px}.gear-row{padding:10px;border-top:1px solid #293650}.gear-name{font-weight:650}.gear-kind{display:block;font-size:11px;color:var(--muted);font-weight:400}select{width:100%;min-width:0;background:#0d1527;color:var(--text);border:1px solid #3a4b6d;border-radius:9px;padding:10px 9px;font:inherit;font-size:13px;outline:none}select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #76d8e822}.totals{display:grid;gap:12px;margin-top:14px}.total{background:#10192b;border:1px solid var(--line);border-radius:13px;padding:14px}.total-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.total strong{font-size:22px;font-variant-numeric:tabular-nums}.total small{color:var(--muted)}.bar{height:5px;background:#293650;border-radius:9px;margin-top:10px;overflow:hidden}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--gold));border-radius:9px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}button{border:1px solid #52617d;background:#263653;color:#fff;padding:9px 13px;border-radius:9px;font:inherit;font-size:13px;cursor:pointer}button.primary{background:var(--gold);border-color:var(--gold);color:#1b1b1b;font-weight:800}button:hover{filter:brightness(1.12)}.note{font-size:12px;color:var(--muted);margin:14px 0 0}.empty{color:var(--muted);font-size:13px;padding:14px;background:#10192b;border-radius:10px}.footer{text-align:center;color:#7585a3;font-size:12px;margin-top:22px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.hero{align-items:flex-start;flex-direction:column}.pill{white-space:normal}.panel{padding:15px}.gear-head,.gear-row{grid-template-columns:minmax(110px,1.1fr) minmax(100px,1fr) minmax(100px,1fr);gap:7px}.gear-row{padding:9px 3px}.gear-name{font-size:13px}select{padding:9px 5px;font-size:12px}}
+@media(max-width:390px){.gear-head,.gear-row{grid-template-columns:1fr 1fr}.gear-head span:first-child{display:none}.gear-name{grid-column:1/-1}.gear-row{gap:6px}.gear-head span{text-align:center}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="hero"><div><div class="eyebrow">Adventure of Shaman · Gear planner</div><h1>Shaman Gear Calculator</h1><p>Choose the current gear tier and your target tier for each equipment slot. Material requirements update automatically.</p></div><div class="pill">FREE · Runs in your browser</div></header>
+<div class="grid"><section class="panel"><h2>Equipment upgrades</h2><p class="sub">Set a starting tier and a final target. Leave an item at “Not set” if you do not want to include it.</p><div class="gear-head"><span>Equipment</span><span>Current gear</span><span>Final target</span></div><div id="gearList"></div><div class="actions"><button class="primary" id="reset">Reset calculator</button><button id="max">Set all targets to Legendary III</button></div></section>
+<aside class="panel"><h2>Materials needed</h2><p class="sub">Totals across all selected equipment.</p><div class="totals" id="totals"></div><p class="note">Calculations use the material values in the uploaded workbook. The selected tier range includes the starting and target columns, matching the workbook’s range-sum setup.</p></aside></div>
+<div class="footer">AoS Shaman Gear Calculator · Free standalone webpage</div></main>
+<script>
+const tiers=['Blank','Fine','Fine I','Rare','Rare I','Rare II','Rare III','Epic','Epic I','Epic II','Epic III','Refined Epic','Refined Epic I','Refined Epic II','Refined Epic III','Legendary','Legendary I','Legendary II','Legendary III'];
+// Tier material tables transcribed from the workbook's Sheet12.
+const materials={
+ Rawhide:[0,1000,2500,4500,6500,0,0,0,0,5500,6500,7500,8500,10000,14500,15000,16500,17000,22000],
+ Downwool:[0,10,45,47,63,0,0,0,0,55,65,75,85,100,145,150,165,170,220],
+ Flintstone:[0,0,0,0,0,30,40,60,80,35,40,45,50,65,35,40,40,45,55]
+};
+const gear=[['Helmet (Basher)','Basher'],['Amulet (Basher)','Basher'],['Armor (Piercer)','Piercer'],['Pants (Piercer)','Piercer'],['Ring (Archer)','Archer'],['Sword (Archer)','Archer'],['Mask (Attack and Def)','']];
+const state=gear.map(()=>({from:'',to:''}));
+const list=document.getElementById('gearList');
+function optionHTML(selected){return '<option value="">Not set</option>'+tiers.map((t,i)=>`<option value="${i}" ${String(i)===selected?'selected':''}>${t}</option>`).join('')}
+function render(){list.innerHTML=gear.map(([name,kind],i)=>`<div class="gear-row"><div class="gear-name">${name}${kind?`<span class="gear-kind">${kind}</span>`:''}</div><select aria-label="${name} current gear" data-i="${i}" data-key="from">${optionHTML(state[i].from)}</select><select aria-label="${name} final target" data-i="${i}" data-key="to">${optionHTML(state[i].to)}</select></div>`).join('');list.querySelectorAll('select').forEach(el=>el.addEventListener('change',e=>{state[+e.target.dataset.i][e.target.dataset.key]=e.target.value;update()}));update()}
+function calculate(){const totals={Rawhide:0,Downwool:0,Flintstone:0};let active=0;state.forEach(s=>{if(s.from===''||s.to==='')return;const a=+s.from,b=+s.to;if(b<a)return;active++;Object.keys(totals).forEach(m=>{for(let n=a;n<=b;n++)totals[m]+=materials[m][n]||0})});return {totals,active}}
+function update(){const {totals,active}=calculate();const max=Math.max(1,...Object.values(totals));document.getElementById('totals').innerHTML=active?Object.entries(totals).map(([name,val])=>`<div class="total"><div class="total-top"><div><small>${name}</small><div><strong>${val.toLocaleString()}</strong></div></div><small>required</small></div><div class="bar"><span style="width:${Math.max(2,val/max*100)}%"></span></div></div>`).join(''):'<div class="empty">Choose current and target tiers to see your material totals.</div>'}
+document.getElementById('reset').addEventListener('click',()=>{state.forEach(s=>{s.from='';s.to=''});render()});
+document.getElementById('max').addEventListener('click',()=>{state.forEach(s=>{if(s.from==='')s.from='0';s.to=String(tiers.length-1)});render()});
+render();
+</script></body></html>
